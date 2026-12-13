@@ -111,7 +111,12 @@ await step('built-in song, perfect player -> S', async () => {
     window.__inj = setInterval(tick, 1);
     return notes.length ? notes[notes.length - 1].t : 0;
   });
-  await page.waitForTimeout(20000);
+  // gems must actually be drawn on the highway (catches culling / rendering bugs)
+  await page.waitForFunction(() => window.__ibhero.songTime() > 1.5, null, { timeout: 15000 });
+  let maxDrawn = 0;
+  for (let k = 0; k < 20; k++) { maxDrawn = Math.max(maxDrawn, await page.evaluate(() => window.__ibhero.drawn())); await page.waitForTimeout(500); }
+  console.log(`   gems on screen (max): ${maxDrawn}`);
+  if (maxDrawn < 3) throw new Error('notes are not drawn');
   await page.screenshot({ path: `${SHOTS}/game.png` });
   await page.locator('.results').waitFor({ timeout: (dur + 60) * 1000 });
   await page.waitForTimeout(1200);

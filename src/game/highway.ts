@@ -44,6 +44,8 @@ export class Highway {
   private col = new THREE.Color();
   private unitsPerSec: number;
   private maxGems = 220;
+  /** gems drawn in the last frame (used by the automated tests) */
+  drawnCount = 0;
   private w = 1;
   private h = 1;
 
@@ -118,6 +120,7 @@ export class Highway {
     // beat lines
     this.beatLines = new THREE.InstancedMesh(new THREE.BoxGeometry(this.width, 0.012, 0.05), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.22 }), 64);
     this.beatLines.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.beatLines.frustumCulled = false;
     s.add(this.beatLines);
 
     // hit line
@@ -154,12 +157,14 @@ export class Highway {
     this.gems = new THREE.InstancedMesh(gemGeo, gemMat, this.maxGems);
     this.gems.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.gems.setColorAt(0, new THREE.Color());
+    this.gems.frustumCulled = false;
     s.add(this.gems);
     const rimGeo = new THREE.TorusGeometry(0.25, 0.045, 8, 28);
     rimGeo.rotateX(-Math.PI / 2);
     rimGeo.translate(0, 0.09, 0);
     this.rims = new THREE.InstancedMesh(rimGeo, new THREE.MeshBasicMaterial({ color: '#ffffff' }), this.maxGems);
     this.rims.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.rims.frustumCulled = false;
     s.add(this.rims);
     const tailGeo = new THREE.PlaneGeometry(1, 1);
     tailGeo.rotateX(-Math.PI / 2);
@@ -167,6 +172,7 @@ export class Highway {
     this.tails = new THREE.InstancedMesh(tailGeo, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85 }), 64);
     this.tails.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.tails.setColorAt(0, new THREE.Color());
+    this.tails.frustumCulled = false;
     s.add(this.tails);
 
     if (this.o.guitar) {
@@ -238,7 +244,7 @@ export class Highway {
     // hit line width as a fraction of the screen width, and where it sits vertically (NDC y)
     const wantW = aspect < 1 ? 0.96 : aspect < 1.5 ? 0.62 : 0.44;
     const wantY = aspect < 1 ? -0.5 : this.h < 520 ? -0.5 : -0.62;
-    const half = this.width / 2 + 0.25;
+    const half = Math.max(this.width, 5) / 2 + 0.25; // fewer lanes = narrower highway, same camera
     let d = 6;
     let lookZ = -10;
     for (let k = 0; k < 40; k++) {
@@ -353,6 +359,7 @@ export class Highway {
       gi++;
     }
     for (let k = si; k < this.fretSprites.length; k++) this.fretSprites[k].visible = false;
+    this.drawnCount = gi + si;
     this.gems.count = gi;
     this.rims.count = gi;
     this.tails.count = ti;

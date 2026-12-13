@@ -152,7 +152,7 @@ export function game(root: HTMLElement): () => void {
       b.style.position = 'absolute';
       b.style.width = b.style.height = `${size}px`;
       b.style.left = `${ps[l].x - size / 2}px`;
-      b.style.top = `${Math.min(ps[l].y - size / 2 + size * 0.35, window.innerHeight - size - 8)}px`;
+      b.style.top = `${Math.min(ps[l].y - size / 2, window.innerHeight - size - 4)}px`;
       b.style.pointerEvents = 'auto';
     });
   };
@@ -243,7 +243,7 @@ export function game(root: HTMLElement): () => void {
   raf = requestAnimationFrame(frame);
 
   // test hook for the automated E2E player
-  window.__ibhero = { songTime: () => player.songTime(), notes: chart.notes, lanes, keys: settings.keys.slice(0, lanes), scorer };
+  window.__ibhero = { songTime: () => player.songTime(), notes: chart.notes, lanes, keys: settings.keys.slice(0, lanes), scorer, drawn: () => hw.drawnCount };
   (window as unknown as { __ibFinish?: () => void }).__ibFinish = () => finish();
 
   // ---- pause / finish ----
