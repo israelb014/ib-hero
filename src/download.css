@@ -1,0 +1,41 @@
+:root { --bg:#0B0A0F; --card:#17151F; --line:#2A2633; --text:#F4F1EA; --mute:#A49DB3; --amber:#FFB23E; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: Heebo, system-ui, sans-serif; line-height: 1.5; }
+body::before { content: ''; position: fixed; inset: -10vh -20vw auto; height: 90vh; pointer-events: none; background: radial-gradient(ellipse 50% 60% at 50% 0%, rgba(255,178,62,.22), rgba(255,140,40,.06) 45%, transparent 75%); }
+#dl { position: relative; max-width: 1080px; margin: 0 auto; padding: 32px 18px 40px; }
+.ic { width: 1.3em; height: 1.3em; flex: none; }
+.ltr { direction: ltr; unicode-bidi: isolate; }
+.hero { text-align: center; }
+.logo { width: 170px; filter: drop-shadow(0 14px 34px rgba(255,140,40,.4)); animation: float 6s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-8px) rotate(1.5deg); } }
+h1 { font-size: clamp(44px, 9vw, 76px); font-weight: 900; font-style: italic; margin: 6px 0 4px; letter-spacing: -.02em; background: linear-gradient(180deg, #FFE1A0, #FF8A2E); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { color: var(--mute); font-size: 19px; max-width: 620px; margin: 0 auto 22px; }
+.btn { display: inline-flex; align-items: center; gap: 10px; justify-content: center; text-decoration: none; font-weight: 900; border-radius: 20px; color: var(--text); }
+.btn.primary { background: linear-gradient(180deg, #FFC45E, #FF9A2E); color: #1A0F02; box-shadow: 0 10px 34px rgba(255,160,50,.45), inset 0 1px 0 rgba(255,255,255,.5); }
+.btn.big { min-height: 66px; padding: 0 40px; font-size: 24px; animation: glow 2.4s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: 0 10px 50px rgba(255,170,60,.7), inset 0 1px 0 rgba(255,255,255,.5); } }
+.ver { margin-top: 12px; color: #6E6780; font-weight: 700; }
+.shot { margin: 34px auto; max-width: 760px; }
+.stage { position: relative; height: 300px; border-radius: 24px; overflow: hidden; border: 1px solid var(--line); background: radial-gradient(ellipse 70% 80% at 50% 0%, #3a2410, #0E0B12 70%); perspective: 420px; }
+.hwy { position: absolute; left: 50%; bottom: -20px; width: 300px; height: 520px; margin-left: -150px; transform: rotateX(58deg); transform-origin: bottom; background: linear-gradient(90deg, #14111B, #1D1926, #14111B); border-inline: 3px solid rgba(255,178,62,.6); display: flex; }
+.hwy i { flex: 1; position: relative; border-inline-end: 1px solid rgba(255,255,255,.1); }
+.hwy i::after { content: ''; position: absolute; left: 50%; width: 44px; height: 30px; margin-left: -22px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff, var(--c) 45%); box-shadow: 0 0 16px var(--c); animation: fall 1.75s linear infinite; animation-delay: inherit; }
+@keyframes fall { from { top: -40px; } to { top: 100%; } }
+.hit { position: absolute; left: 0; right: 0; bottom: 70px; display: flex; justify-content: space-around; }
+.hit b { width: 46px; height: 32px; border-radius: 50%; border: 4px solid var(--c); }
+.mult { position: absolute; right: 7%; top: 30%; font-size: 52px; font-weight: 900; font-style: italic; color: #9AD8FF; text-shadow: 0 0 20px rgba(62,168,255,.6); }
+.score { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); font-weight: 900; font-size: 28px; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
+.dl { display: flex; align-items: center; gap: 14px; padding: 18px; text-decoration: none; color: var(--text); transition: transform .15s, border-color .2s; }
+.dl:hover { border-color: var(--amber); transform: translateY(-2px); }
+.dl > .ic:first-child { width: 34px; height: 34px; color: var(--amber); }
+.dl div { flex: 1; }
+.dl b { display: block; font-size: 19px; }
+.dl small { color: var(--mute); direction: ltr; display: block; text-align: start; }
+.notes { display: grid; gap: 12px; margin-top: 22px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.note { padding: 18px 20px; }
+.note h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 18px; color: var(--amber); }
+.note p { margin: 0; color: var(--mute); }
+footer { text-align: center; color: #6E6780; margin-top: 30px; }
+footer a { color: var(--amber); }

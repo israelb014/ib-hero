@@ -1,0 +1,103 @@
+{
+  "name": "ib-hero",
+  "version": "1.0.0",
+  "description": "IB Hero - משחק קצב בסגנון גיטרה",
+  "author": "IB Fix",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "homepage": "https://israelb014.github.io/ib-hero/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/israelb014/ib-hero.git"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && vite build --mode app",
+    "build:web": "vite build",
+    "build:app": "vite build --mode app",
+    "preview": "vite preview --port 4330",
+    "test": "vitest run",
+    "e2e": "node scripts/e2e.mjs",
+    "cors": "node scripts/cors-check.mjs",
+    "icons": "node scripts/icons.mjs",
+    "songs": "node scripts/render-songs.mjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.1",
+    "@capacitor/filesystem": "^6.0.3",
+    "@capacitor/share": "^6.0.3",
+    "electron-updater": "^6.3.9",
+    "pitchy": "^4.1.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/cli": "^6.2.1",
+    "@fontsource/heebo": "^5.1.1",
+    "@types/three": "^0.170.0",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "playwright-core": "^1.48.2",
+    "sharp": "^0.33.5",
+    "tone": "^15.0.4",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vitest": "^2.1.9"
+  },
+  "build": {
+    "appId": "com.ibfix.ibhero",
+    "productName": "IB Hero",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist-app/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "israelb014",
+        "repo": "ib-hero",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "IB-Hero-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "IB Hero",
+      "artifactName": "IB-Hero-Setup.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Game",
+      "icon": "build/icons",
+      "artifactName": "IB-Hero.${ext}",
+      "maintainer": "IB Fix <noreply@ibfix.local>",
+      "synopsis": "משחק קצב בסגנון גיטרה",
+      "desktop": {
+        "Name": "IB Hero"
+      }
+    },
+    "deb": {
+      "artifactName": "IB-Hero.deb"
+    },
+    "appImage": {
+      "artifactName": "IB-Hero.AppImage"
+    }
+  }
+}

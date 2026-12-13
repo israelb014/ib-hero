@@ -1,0 +1,153 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Tests + E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Tag must match package.json version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm test
+      - name: CORS check (decides which sources the web build can use)
+        run: npm run cors
+      - run: npm run build
+      - name: End-to-end (web build, Chrome)
+        run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: e2e-shots, path: shots/e2e, if-no-files-found: ignore }
+
+  web:
+    name: Web (GitHub Pages)
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run cors
+      - run: npx tsc --noEmit && npx vite build
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  android:
+    name: Android APK
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npx vite build --mode app
+      - run: npx cap sync android
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          rm -f "$ANDROID_KEYSTORE_FILE"
+      - name: Verify signature and collect
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK" | tee certs.txt
+          grep -q 'CN=IB Fix' certs.txt
+          mkdir out && cp "$APK" out/IB-Hero.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: out/*, if-no-files-found: error }
+
+  linux:
+    name: Linux AppImage + deb
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx vite build --mode app
+      - run: npx electron-builder --linux --publish never
+      - run: ls -la release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            release/IB-Hero.AppImage
+            release/IB-Hero.deb
+            release/latest-linux.yml
+          if-no-files-found: error
+
+  windows:
+    name: Windows installer
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx vite build --mode app
+      - run: npx electron-builder --win --publish never
+      - run: dir release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            release/IB-Hero-Setup.exe
+            release/IB-Hero-Setup.exe.blockmap
+            release/latest.yml
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    needs: [web, android, linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, merge-multiple: true }
+      - run: ls -la artifacts
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          V="${TAG#v}"
+          for f in IB-Hero-Setup.exe IB-Hero.AppImage IB-Hero.deb IB-Hero.apk latest.yml latest-linux.yml; do test -f "artifacts/$f"; done
+          gh release create "$TAG" artifacts/* --repo "$GITHUB_REPOSITORY" --title "IB Hero $V" --latest \
+            --notes "IB Hero גרסה $V. דף הורדה: https://israelb014.github.io/ib-hero/ · משחק בדפדפן: https://israelb014.github.io/ib-hero/play/ · Windows: IB-Hero-Setup.exe · Linux: IB-Hero.AppImage או IB-Hero.deb · Android: IB-Hero.apk"

@@ -1,0 +1,18 @@
+{
+  "name": "IB Hero",
+  "short_name": "IB Hero",
+  "description": "משחק קצב בסגנון גיטרה, בעברית",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "play/",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0B0A0F",
+  "theme_color": "#0B0A0F",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

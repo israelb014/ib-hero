@@ -1,0 +1,93 @@
+// Screenshot tour of every screen at a phone viewport and 1920x1080, against the built web app.
+// Usage: node scripts/shots.mjs [outDir] [phone|desktop|both]
+import { preview } from 'vite';
+import { mkdirSync } from 'node:fs';
+import { launch } from './browser.mjs';
+
+const OUT = process.argv[2] || 'shots/tour';
+const which = process.argv[3] || 'both';
+mkdirSync(OUT, { recursive: true });
+const server = await preview({ preview: { port: 4332, strictPort: true }, logLevel: 'warn' });
+const ROOT = 'http://localhost:4332/ib-hero/';
+const b = await launch(['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']);
+const sizes = { phone: { viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, phoneL: { viewport: { width: 852, height: 393 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, desktop: { viewport: { width: 1920, height: 1080 } } };
+const run = which === 'both' ? ['phone', 'phoneL', 'desktop'] : which.split(',');
+
+for (const s of run) {
+  const ctx = await b.newContext({ ...sizes[s], permissions: ['microphone'] });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => console.log(`[${s}] pageerror`, String(e)));
+  const shot = async (name) => { await p.waitForTimeout(700); await p.screenshot({ path: `${OUT}/${s}-${name}.png` }); };
+  const navTo = async (k) => { await p.locator(`#nav [data-go=${k}]`).click(); };
+  await p.goto(ROOT);
+  await p.waitForTimeout(1500);
+  await shot('00-download');
+  await p.goto(ROOT + 'play/');
+  await p.getByRole('button', { name: 'שחק' }).waitFor();
+  await shot('01-home');
+  await navTo('library');
+  await p.locator('.song').first().waitFor();
+  await shot('02-library-builtin');
+  await p.locator('[data-tab=archive]').click();
+  await p.locator('.song').first().waitFor({ timeout: 30000 }).catch(() => {});
+  await p.waitForTimeout(1500);
+  await shot('03-library-archive');
+  await p.locator('[data-tab=ccmixter]').click();
+  await shot('04-library-ccmixter');
+  await p.locator('[data-tab=files]').click();
+  await shot('05-myfiles');
+  await p.locator('[data-tab=builtin]').click();
+  await p.locator('.song').nth(1).click();
+  await p.waitForTimeout(150);
+  await p.screenshot({ path: `${OUT}/${s}-06-analyze.png` });
+  await p.locator('[data-d=medium]').waitFor({ timeout: 30000 });
+  await shot('07-difficulty');
+  await p.locator('[data-d=medium]').click();
+  await p.waitForTimeout(14000);
+  await p.screenshot({ path: `${OUT}/${s}-08-game.png` });
+  await p.keyboard.press('Escape');
+  await shot('09-pause');
+  await p.locator('[data-p=settings]').click();
+  await shot('10-pause-settings');
+  await p.locator('[data-p=exit]').click();
+  // guitar mode (fake mic)
+  await p.locator('[data-mode=guitar]').click();
+  await shot('11-difficulty-guitar');
+  await p.locator('[data-d=easy]').click();
+  await p.locator('.tuner').waitFor();
+  await p.waitForTimeout(1500);
+  await shot('12-tuner-first');
+  await p.evaluate(() => document.querySelector('.go')?.removeAttribute('disabled'));
+  await p.locator('.go').click();
+  await p.waitForTimeout(8000);
+  await p.screenshot({ path: `${OUT}/${s}-13-guitar.png` });
+  await p.keyboard.press('Escape');
+  await p.locator('[data-p=exit]').click();
+  // results (fast path: inject a finished result)
+  await p.locator('[data-mode=arcade]').click();
+  await p.locator('[data-d=easy]').click();
+  await p.waitForFunction(() => window.__ibhero);
+  await p.evaluate(() => { const H = window.__ibhero; const sc = H.scorer; for (const n of H.notes.slice(0, Math.floor(H.notes.length * 0.93))) { sc.press(n.lane, n.t); } sc.update(1e9); });
+  await p.evaluate(() => { const v = document.querySelector('.game'); v && v.dispatchEvent(new Event('x')); });
+  await p.evaluate(() => window.__ibFinish?.());
+  await p.locator('.results').waitFor({ timeout: 10000 }).catch(() => {});
+  await p.waitForTimeout(1500);
+  await shot('14-results');
+  await navTo('profile');
+  await shot('15-profile');
+  await p.locator('[data-set]').click();
+  await shot('16-settings');
+  await p.evaluate(() => document.getElementById('screen').scrollTo(0, 99999));
+  await shot('17-settings-bottom');
+  await p.locator('[data-cal]').scrollIntoViewIfNeeded();
+  await p.locator('[data-cal]').click();
+  await p.waitForTimeout(1500);
+  await shot('18-calibration');
+  await p.keyboard.press('Escape');
+  await p.locator('[data-tuner]').click();
+  await shot('19-tuner');
+  await ctx.close();
+  console.log('done', s);
+}
+await b.close();
+await new Promise((r) => server.httpServer.close(r));

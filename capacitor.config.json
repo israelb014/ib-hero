@@ -1,0 +1,7 @@
+{
+  "appId": "com.ibfix.ibhero",
+  "appName": "IB Hero",
+  "webDir": "dist-app",
+  "android": { "backgroundColor": "#0B0A0F", "allowMixedContent": false },
+  "plugins": { "CapacitorHttp": { "enabled": false } }
+}
